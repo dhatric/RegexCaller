@@ -57,8 +57,8 @@ class HomeScreenTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Name: Spam Prefix").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pattern: 98765*").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Spam Prefix").assertIsDisplayed()
+        composeTestRule.onNodeWithText("98765*").assertIsDisplayed()
         composeTestRule.onNodeWithText("Block").assertIsDisplayed()
     }
 }

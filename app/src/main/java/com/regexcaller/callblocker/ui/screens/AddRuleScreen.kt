@@ -5,12 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -20,14 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,8 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.runtime.Composable
@@ -46,20 +37,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.regexcaller.callblocker.data.db.BlockRule
 import com.regexcaller.callblocker.data.model.BlockAction
 import com.regexcaller.callblocker.engine.PatternMatcher
+import com.regexcaller.callblocker.ui.components.RingBlockTopBar
+import com.regexcaller.callblocker.ui.components.SectionCard
+import com.regexcaller.callblocker.ui.components.Spacing
 import com.regexcaller.callblocker.ui.theme.ringBlockFilterChipColors
 import com.regexcaller.callblocker.ui.theme.ringBlockPrimaryButtonColors
-import com.regexcaller.callblocker.ui.theme.ringBlockSectionCardColors
-import com.regexcaller.callblocker.ui.theme.ringBlockTopAppBarColors
 import com.regexcaller.callblocker.ui.viewmodel.BlockRuleViewModel
 
 private enum class RuleMode {
@@ -145,45 +135,24 @@ fun AddRuleScreen(
         }
     }
 
-    if (showDeleteConfirmation && existingRule != null) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text("Delete rule?") },
-            text = { Text("This will permanently remove this rule.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.delete(existingRule!!)
-                        showDeleteConfirmation = false
-                        navController.popBackStack()
-                    }
-                ) {
-                    Text("Delete")
-                }
+    val ruleToDelete = existingRule
+    if (showDeleteConfirmation && ruleToDelete != null) {
+        DeleteRuleDialog(
+            ruleLabel = ruleToDelete.label,
+            onConfirm = {
+                viewModel.delete(ruleToDelete)
+                showDeleteConfirmation = false
+                navController.popBackStack()
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text("Cancel")
-                }
-            }
+            onDismiss = { showDeleteConfirmation = false }
         )
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = ringBlockTopAppBarColors(),
-                title = {
-                    Text(
-                        text = if (isEditing) "Edit Rule" else "Add Rule",
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
+            RingBlockTopBar(
+                title = if (isEditing) "Edit Rule" else "Add Rule",
+                onBack = { navController.popBackStack() },
                 actions = {
                     if (isEditing && existingRule != null) {
                         IconButton(onClick = { showDeleteConfirmation = true }) {
@@ -194,16 +163,12 @@ fun AddRuleScreen(
             )
         },
         bottomBar = {
-            Surface(
-                tonalElevation = 4.dp,
-                shadowElevation = 8.dp,
-                color = MaterialTheme.colorScheme.surfaceContainerLow
-            ) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                        .padding(16.dp)
+                        .padding(horizontal = Spacing.l, vertical = Spacing.m)
                 ) {
                     Button(
                         onClick = {
@@ -243,15 +208,19 @@ fun AddRuleScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(Spacing.screen),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m)
         ) {
             SectionCard(
-                title = "Rule",
-                subtitle = null
+                title = "Match",
+                supportingText = if (isRegex) {
+                    "Advanced: a regular expression tested against the incoming number."
+                } else {
+                    "Use * for any digits and ? for exactly one digit."
+                }
             ) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    listOf(RuleMode.SIMPLE, RuleMode.REGEX).forEachIndexed { index, ruleMode ->
+                    RuleMode.entries.forEachIndexed { index, ruleMode ->
                         SegmentedButton(
                             shape = SegmentedButtonDefaults.itemShape(
                                 index = index,
@@ -267,77 +236,56 @@ fun AddRuleScreen(
                             ),
                             selected = mode == ruleMode,
                             onClick = { mode = ruleMode },
-                            label = {
-                                Text(
-                                    if (ruleMode == RuleMode.SIMPLE) {
-                                        "Simple"
-                                    } else {
-                                        "Regex"
-                                    }
-                                )
-                            }
+                            label = { Text(if (ruleMode == RuleMode.SIMPLE) "Simple" else "Regex") }
                         )
                     }
                 }
-                ActionSection(
-                    selectedAction = action,
-                    onActionSelected = { action = it }
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    label = { Text("Name (optional)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words
-                    ),
-                    supportingText = {
-                        Text("Blank uses the pattern.")
-                    }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = pattern,
                     onValueChange = { pattern = it },
-                    label = {
-                        Text(if (isRegex) "Regex pattern" else "Number or pattern")
-                    },
+                    label = { Text(if (isRegex) "Regex pattern" else "Number or pattern") },
                     modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
                     isError = patternError != null,
-                    placeholder = {
-                        Text(if (isRegex) regexExample else "98765*")
-                    },
+                    placeholder = { Text(if (isRegex) regexExample else "98765*") },
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Text
+                        keyboardType = if (isRegex) KeyboardType.Ascii else KeyboardType.Phone
                     ),
-                    supportingText = {
-                        when {
-                            patternError != null -> {
-                                Text(
-                                    text = patternError!!,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-
-                            isRegex -> {
-                                Text(regexExample)
-                            }
-                        }
+                    supportingText = if (patternError != null) {
+                        { Text(patternError.orEmpty()) }
+                    } else {
+                        null
                     }
                 )
-                Spacer(modifier = Modifier.height(8.dp))
                 ExampleChips(
                     isRegex = isRegex,
                     onExampleSelected = { pattern = it }
                 )
             }
 
-            if (pattern.isNotBlank() || patternError != null) {
-                SectionCard(
-                    title = "Preview",
-                    subtitle = null
-                ) {
+            SectionCard(title = "Action") {
+                ActionSection(
+                    selectedAction = action,
+                    onActionSelected = { action = it }
+                )
+            }
+
+            SectionCard(title = "Name") {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text("Name (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words
+                    ),
+                    supportingText = { Text("Leave blank to use the pattern.") }
+                )
+            }
+
+            if (pattern.isNotBlank() && patternError == null) {
+                SectionCard(title = "Preview") {
                     PreviewSection(
                         pattern = pattern,
                         patternError = patternError,
@@ -351,40 +299,6 @@ fun AddRuleScreen(
     }
 }
 
-@Composable
-internal fun SectionCard(
-    title: String,
-    subtitle: String?,
-    content: @Composable () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = ringBlockSectionCardColors()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            HorizontalDivider()
-            content()
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ExampleChips(
@@ -392,8 +306,8 @@ internal fun ExampleChips(
     onExampleSelected: (String) -> Unit
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s)
     ) {
         val examples = if (isRegex) listOf(regexExample) else simpleExamples
         examples.forEach { example ->
@@ -414,8 +328,8 @@ internal fun ActionSection(
     onActionSelected: (String) -> Unit
 ) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s)
     ) {
         actionUiModels.forEach { actionModel ->
             FilterChip(
@@ -428,7 +342,7 @@ internal fun ActionSection(
     }
     Text(
         text = actionUiModelFor(selectedAction).description,
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -453,12 +367,7 @@ internal fun PreviewSection(
         else -> {
             Text(
                 text = previewText ?: "",
-                style = MaterialTheme.typography.titleSmall
-            )
-            Text(
-                text = actionDescription,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodyLarge
             )
         }
     }
@@ -471,14 +380,16 @@ private fun buildPreviewText(
 ): String? {
     if (pattern.isBlank()) return null
 
+    val actionText = when (actionLabel) {
+        "Block" -> "Blocks"
+        "Silence" -> "Silences"
+        else -> "Always allows"
+    }
     return if (isRegex) {
-        "This advanced rule will $actionLabel when the regex matches an incoming number."
+        "$actionText calls when the regex finds a match in the incoming number."
     } else {
-        val actionText = when (actionLabel) {
-            "Block" -> "block"
-            "Silence" -> "silence"
-            else -> "always allow"
-        }
-        "This rule will $actionText calls that ${PatternMatcher.getPatternDescription(pattern).removePrefix("Matches ").replaceFirstChar { it.lowercase() }}."
+        val description = PatternMatcher.getPatternDescription(pattern)
+            .removePrefix("Matches ")
+        "$actionText calls from $description."
     }
 }

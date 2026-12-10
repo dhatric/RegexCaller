@@ -70,7 +70,7 @@ object PatternMatcher {
         }
 
         if (hasQuestionMark) {
-            return "Matches exact length, with '?' allowing any single digit"
+            return "Matches numbers of this exact length, where each ? is any single digit"
         }
 
         return "Matches this exact number"

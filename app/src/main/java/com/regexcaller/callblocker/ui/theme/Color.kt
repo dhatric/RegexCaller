@@ -15,3 +15,8 @@ val RingBlockAccentContainer = Color(0xFF2B1C14)
 val RingBlockOutline = Color(0xFF343434)
 val RingBlockError = Color(0xFFFF7A59)
 val RingBlockErrorContainer = Color(0xFF452318)
+
+// Semantic colours for rule actions (outside the M3 scheme). Text/background pairs meet
+// WCAG AA on the dark surfaces.
+val RingBlockAllow = Color(0xFF7FD69B)
+val RingBlockAllowContainer = Color(0xFF16301F)

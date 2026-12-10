@@ -1,6 +1,7 @@
 package com.regexcaller.callblocker.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
+import com.regexcaller.callblocker.ui.components.SectionCard
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,7 +18,7 @@ class AddRuleScreenTest {
     @Test
     fun defaultModeShowsSimplePatternHelpers() {
         composeTestRule.setContent {
-            SectionCard(title = "Rule Type", subtitle = "Choose the easiest matching mode for this rule.") {}
+            SectionCard(title = "Match", supportingText = "Use * for any digits and ? for exactly one digit.") {}
             ExampleChips(isRegex = false, onExampleSelected = {})
         }
 
@@ -49,18 +50,18 @@ class AddRuleScreenTest {
     }
 
     @Test
-    fun previewSectionShowsEmptyStateWhenPatternBlank() {
+    fun previewSectionShowsPreviewText() {
         composeTestRule.setContent {
             PreviewSection(
-                pattern = "",
+                pattern = "98765*",
                 patternError = null,
-                previewText = null,
+                previewText = "Blocks calls from numbers starting with \"98765\".",
                 isRegex = false,
                 actionDescription = "Reject matching calls before they ring."
             )
         }
 
-        composeTestRule.onNodeWithText("Start by entering a phone number, pattern, or regex to preview this rule.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Blocks calls from numbers starting with \"98765\".").assertIsDisplayed()
     }
 
     @Test

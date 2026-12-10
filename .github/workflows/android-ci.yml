@@ -35,8 +35,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Unit tests and instrumented-test compile
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebugAndroidTest
 
       - name: Lint
         run: ./gradlew --no-daemon :app:lintDebug
