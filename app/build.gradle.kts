@@ -11,7 +11,12 @@ room {
 
 android {
     namespace = "com.regexcaller.callblocker"
-    compileSdk = 37
+    // Compose 1.13 needs the Android 17 QPR1 SDK (API 37.1) at compile time.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     // Release signing comes only from Gradle properties or environment variables.
     // Never commit a keystore or its passwords.
