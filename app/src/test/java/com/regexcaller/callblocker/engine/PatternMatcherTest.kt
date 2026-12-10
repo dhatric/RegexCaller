@@ -234,4 +234,46 @@ class PatternMatcherTest {
         val rule = BlockRule(label = "Silence", pattern = "98765*", action = BlockAction.SILENCE, isEnabled = true)
         assertTrue(PatternMatcher.matches("9876500000", rule))
     }
+
+    // --- Hardening: ReDoS, limits, descriptions ---
+    @Test
+    fun `matchRegex gives up on catastrophic backtracking instead of hanging`() {
+        // Polynomial blow-up that java.util.regex cannot optimise away (~1s at 25 chars).
+        val evil = "(.*1){12}2"
+        val input = "1".repeat(40)
+        val start = System.nanoTime()
+        assertFalse(PatternMatcher.matchRegex(input, evil))
+        val elapsedMs = (System.nanoTime() - start) / 1_000_000
+        assertTrue("took ${elapsedMs}ms", elapsedMs < 2_000)
+    }
+
+    @Test
+    fun `validatePattern rejects overly long patterns`() {
+        val error = PatternMatcher.validatePattern("1".repeat(PatternMatcher.MAX_PATTERN_LENGTH + 1), isRegex = false)
+        assertNotNull(error)
+        assertTrue(error!!.contains("too long"))
+    }
+
+    @Test
+    fun `repeated matching uses consistent results from the compiled pattern cache`() {
+        repeat(3) {
+            assertTrue(PatternMatcher.matchWildcard("9876500000", "98765*"))
+            assertFalse(PatternMatcher.matchWildcard("1234500000", "98765*"))
+        }
+    }
+
+    @Test
+    fun `getPatternDescription covers prefix suffix contains and all`() {
+        assertTrue(PatternMatcher.getPatternDescription("98765*").contains("starting with"))
+        assertTrue(PatternMatcher.getPatternDescription("*1234").contains("ending with"))
+        assertTrue(PatternMatcher.getPatternDescription("*555*").contains("containing"))
+        assertTrue(PatternMatcher.getPatternDescription("*").contains("ALL"))
+        assertTrue(PatternMatcher.getPatternDescription("**").contains("ALL"))
+    }
+
+    @Test
+    fun `findMatchingRule ignores blank incoming number`() {
+        val rules = listOf(BlockRule(id = 1, label = "All", pattern = "*", isEnabled = true))
+        assertNull(PatternMatcher.findMatchingRule("   ", rules))
+    }
 }

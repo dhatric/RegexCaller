@@ -20,15 +20,17 @@ This project is built with Kotlin, Jetpack Compose, and a test-first workflow, w
 
 ## Technical Architecture
 - **Language:** Kotlin
-- **UI Toolkit:** Jetpack Compose (Material 3 Dynamic Theming)
+- **UI Toolkit:** Jetpack Compose with Material 3 (dark RingBlock theme, shared components in `ui/components`)
 - **Data Layer:** Room (SQLite via Kotlin Symbol Processing)
+- **Build:** AGP 9 with built-in Kotlin, Gradle 9.6, compileSdk 37.1, targetSdk 36, minSdk 29
 - **Testing Layers:** JVM unit tests plus Android instrumented database and UI tests.
+- **CI:** GitHub Actions runs unit tests, lint and a signed release APK + AAB on every push to `main` and `upgrade`.
 
 ## Requirements
 To verify and compile this project locally:
 
-- Open JDK 17
-- Android Studio Ladybug (or newer recommended)
+- JDK 17
+- A current Android Studio release with AGP 9.5 support
 - A physical Android device running SDK 29 (Android 10) or higher.
 - `adb` configured in your `$PATH`
 
@@ -73,6 +75,8 @@ Compile a signed, Proguard-minified release APK or Play-ready app bundle:
 
 Privacy policy: [https://dhatric.github.io/RegexCaller/privacy-policy/](https://dhatric.github.io/RegexCaller/privacy-policy/)
 
+Before uploading to Google Play, work through [docs/PLAY_RELEASE_CHECKLIST.md](docs/PLAY_RELEASE_CHECKLIST.md).
+
 ### 3. Installing via ADB
 
 To push the compiled APK to your phone, enable USB debugging and connect the device:
@@ -89,7 +93,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ### 4. Running the App & Onboarding
 1. Open RingBlock from your app drawer.
 2. The onboarding flow will prompt you to grant Call Screening permission. If Android phrases this as setting RingBlock as the default caller ID or screening app, allow it. It does not replace your normal phone dialer.
-3. Add your rules from the Home screen with the `+` action.
+3. Add your rules from the Home screen with the **Add rule** button.
 4. Use Settings to test rule matching or import/export your rule set.
 5. Trigger a real call from another device to confirm filtering behavior.
 

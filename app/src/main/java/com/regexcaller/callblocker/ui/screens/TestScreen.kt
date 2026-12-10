@@ -1,32 +1,50 @@
 package com.regexcaller.callblocker.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.regexcaller.callblocker.data.model.BlockAction
+import com.regexcaller.callblocker.data.db.BlockRule
 import com.regexcaller.callblocker.engine.NumberNormalizer
 import com.regexcaller.callblocker.engine.PatternMatcher
-import com.regexcaller.callblocker.ui.theme.ringBlockSectionCardColors
-import com.regexcaller.callblocker.ui.theme.ringBlockTopAppBarColors
+import com.regexcaller.callblocker.ui.navigateBack
+import com.regexcaller.callblocker.ui.components.RingBlockTopBar
+import com.regexcaller.callblocker.ui.components.SectionCard
+import com.regexcaller.callblocker.ui.components.SectionHeader
+import com.regexcaller.callblocker.ui.components.Spacing
+import com.regexcaller.callblocker.ui.components.actionStyleFor
 import com.regexcaller.callblocker.ui.viewmodel.BlockRuleViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TestScreen(
     navController: NavController,
     viewModel: BlockRuleViewModel = viewModel()
 ) {
     var rawNumber by remember { mutableStateOf("") }
-    val rules by viewModel.allRules.collectAsState(initial = emptyList())
+    val rules by viewModel.allRules.collectAsStateWithLifecycle()
 
     val matchResult = remember(rawNumber, rules) {
         if (rawNumber.isBlank()) null
@@ -35,121 +53,84 @@ fun TestScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = ringBlockTopAppBarColors(),
-                title = { Text("Test Rule Matcher", color = MaterialTheme.colorScheme.onSurface) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
-            )
+            RingBlockTopBar(title = "Rule Matcher", onBack = { navController.navigateBack() })
         }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.screen),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = ringBlockSectionCardColors()
+            SectionCard(
+                title = "Try a number",
+                supportingText = "See which of your enabled rules would handle a call from this number."
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Try a number",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        "Verify if a specific phone number gets blocked by one of your rules.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = rawNumber,
-                        onValueChange = { rawNumber = it },
-                        label = { Text("Enter a phone number to test") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-
-                    if (rawNumber.isNotBlank()) {
-                        val normalized = NumberNormalizer.normalize(rawNumber)
-                        Text(
-                            text = "Normalized Form: $normalized",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                OutlinedTextField(
+                    value = rawNumber,
+                    onValueChange = { rawNumber = it },
+                    label = { Text("Phone number") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    supportingText = {
+                        if (rawNumber.isNotBlank()) {
+                            Text("Normalized: ${NumberNormalizer.normalize(rawNumber)}")
+                        }
                     }
-                }
+                )
             }
 
             if (rawNumber.isNotBlank()) {
-                Text(
-                    text = "Result",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                if (matchResult == null) {
-                    Card(
-                        colors = ringBlockSectionCardColors(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                "Call Allowed",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "No rules match this number.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                } else {
-                    val cardColor = when (matchResult.action) {
-                        BlockAction.BLOCK -> MaterialTheme.colorScheme.errorContainer
-                        BlockAction.SILENCE -> MaterialTheme.colorScheme.surfaceContainerHigh
-                        else -> MaterialTheme.colorScheme.primaryContainer
-                    }
-                    val titleColor = when (matchResult.action) {
-                        BlockAction.BLOCK -> MaterialTheme.colorScheme.error
-                        BlockAction.SILENCE -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.onPrimaryContainer
-                    }
+                SectionHeader("Result", modifier = Modifier.padding(top = Spacing.s))
+                MatchResultCard(matchResult)
+            }
+        }
+    }
+}
 
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = cardColor),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                "Action: ${matchResult.action}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = titleColor
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text("Matched Rule: ${matchResult.label}")
-                            Text(
-                                "Pattern: ${matchResult.pattern}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+@Composable
+private fun MatchResultCard(match: BlockRule?) {
+    val style = match?.let { actionStyleFor(it.action) }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        colors = CardDefaults.cardColors(
+            containerColor = style?.container ?: MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = style?.content ?: MaterialTheme.colorScheme.onSurface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) {
+            if (match == null || style == null) {
+                Text("Call would ring normally", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "No enabled rule matches this number.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val verb = when (style.label) {
+                    "Block" -> "blocked"
+                    "Silence" -> "silenced"
+                    else -> "always allowed"
                 }
+                Text("Call would be $verb", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Rule: ${match.label.ifBlank { "Unnamed rule" }}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    "Pattern: ${match.pattern}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
         }
     }

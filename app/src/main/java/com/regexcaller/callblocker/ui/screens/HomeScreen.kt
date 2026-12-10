@@ -1,19 +1,14 @@
 package com.regexcaller.callblocker.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -21,105 +16,90 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.regexcaller.callblocker.R
 import com.regexcaller.callblocker.data.db.BlockRule
 import com.regexcaller.callblocker.data.model.BlockAction
+import com.regexcaller.callblocker.ui.Routes
+import com.regexcaller.callblocker.ui.components.ActionBadge
+import com.regexcaller.callblocker.ui.components.RingBlockTopBar
+import com.regexcaller.callblocker.ui.components.SectionCard
+import com.regexcaller.callblocker.ui.components.SectionHeader
+import com.regexcaller.callblocker.ui.components.Spacing
+import com.regexcaller.callblocker.ui.components.SupportingText
 import com.regexcaller.callblocker.ui.theme.ringBlockAssistChipColors
 import com.regexcaller.callblocker.ui.theme.ringBlockPrimaryButtonColors
 import com.regexcaller.callblocker.ui.theme.ringBlockSectionCardColors
-import com.regexcaller.callblocker.ui.theme.ringBlockTopAppBarColors
 import com.regexcaller.callblocker.ui.viewmodel.BlockRuleViewModel
 
-private data class HomeActionUiModel(
-    val label: String,
-    val contentColor: Color
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     navController: NavController,
     viewModel: BlockRuleViewModel = viewModel()
 ) {
-    val rules by viewModel.allRules.collectAsState(initial = emptyList())
+    val rules by viewModel.allRules.collectAsStateWithLifecycle()
     val enabledCount = rules.count { it.isEnabled }
-    val totalBlockedCalls = rules.sumOf { it.matchCount }
+    val blockedCalls = rules.filter { it.action == BlockAction.BLOCK }.sumOf { it.matchCount }
     var pendingDeleteRule by remember { mutableStateOf<BlockRule?>(null) }
 
-    if (pendingDeleteRule != null) {
-        AlertDialog(
-            onDismissRequest = { pendingDeleteRule = null },
-            title = { Text("Delete rule?") },
-            text = {
-                Text("This will permanently remove ${pendingDeleteRule!!.label.ifBlank { "this rule" }}.")
+    pendingDeleteRule?.let { rule ->
+        DeleteRuleDialog(
+            ruleLabel = rule.label,
+            onConfirm = {
+                viewModel.delete(rule)
+                pendingDeleteRule = null
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.delete(pendingDeleteRule!!)
-                        pendingDeleteRule = null
-                    }
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteRule = null }) {
-                    Text("Cancel")
-                }
-            }
+            onDismiss = { pendingDeleteRule = null }
         )
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = ringBlockTopAppBarColors(),
-                title = {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                },
+            RingBlockTopBar(
+                title = stringResource(R.string.app_name),
+                titleColor = MaterialTheme.colorScheme.primary,
                 actions = {
-                    IconButton(onClick = { navController.navigate("settings") }) {
+                    IconButton(onClick = { navController.navigate(Routes.SETTINGS) }) {
                         Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings")
                     }
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { navController.navigate("add_rule") }) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Add Rule")
+            // Only offer the FAB once there are rules; the empty state has its own CTA.
+            if (rules.isNotEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = { navController.navigate(Routes.ADD_RULE) },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text("Add rule") },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
         }
     ) { paddingValues ->
@@ -127,29 +107,33 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(
+                start = Spacing.l,
+                top = Spacing.l,
+                end = Spacing.l,
+                bottom = Spacing.fabClearance
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m)
         ) {
-            item {
-                SectionHeader(title = "Dashboard")
-            }
-
             item {
                 HomeSummaryCard(
                     totalRules = rules.size,
                     enabledRules = enabledCount,
-                    totalBlockedCalls = totalBlockedCalls
+                    blockedCalls = blockedCalls
                 )
             }
 
             item {
-                SectionHeader(title = "Rules")
+                SectionHeader(
+                    title = "Rules",
+                    modifier = Modifier.padding(top = Spacing.s)
+                )
             }
 
             if (rules.isEmpty()) {
                 item {
                     EmptyStateCard(
-                        onAddRule = { navController.navigate("add_rule") }
+                        onAddRule = { navController.navigate(Routes.ADD_RULE) }
                     )
                 }
             } else {
@@ -157,7 +141,7 @@ fun HomeScreen(
                     RuleCard(
                         rule = rule,
                         onToggle = { enabled -> viewModel.setEnabled(rule.id, enabled) },
-                        onEdit = { navController.navigate("edit_rule/${rule.id}") },
+                        onEdit = { navController.navigate(Routes.editRule(rule.id)) },
                         onDelete = { pendingDeleteRule = rule }
                     )
                 }
@@ -167,34 +151,54 @@ fun HomeScreen(
 }
 
 @Composable
+internal fun DeleteRuleDialog(
+    ruleLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete rule?") },
+        text = { Text("This will permanently remove ${ruleLabel.ifBlank { "this rule" }}.") },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Delete", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
 internal fun HomeSummaryCard(
     totalRules: Int,
     enabledRules: Int,
-    totalBlockedCalls: Int
+    blockedCalls: Int
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = ringBlockSectionCardColors()
+    SectionCard(
+        title = if (enabledRules > 0) "Protection active" else "No active rules",
+        supportingText = if (enabledRules > 0) {
+            "Matching calls are handled automatically."
+        } else {
+            "Turn on a rule to start screening calls."
+        }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s)
         ) {
-            Text(
-                text = if (enabledRules > 0) {
-                    "Protection active"
-                } else {
-                    "No active rules"
-                },
-                style = MaterialTheme.typography.titleMedium
+            SummaryStat(
+                value = "$enabledRules of $totalRules",
+                label = "Rules on",
+                modifier = Modifier.weight(1f)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SummaryStat(label = "Rules", value = totalRules.toString())
-                SummaryStat(label = "Enabled", value = enabledRules.toString())
-                SummaryStat(label = "Blocked", value = totalBlockedCalls.toString())
-            }
+            SummaryStat(
+                value = blockedCalls.toString(),
+                label = "Blocked calls",
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -203,82 +207,51 @@ internal fun HomeSummaryCard(
 internal fun EmptyStateCard(
     onAddRule: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = ringBlockSectionCardColors()
+    SectionCard(
+        title = "Start blocking smarter",
+        supportingText = "Create rules to block, silence, or allow calls by number pattern."
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            listOf("98765*", "*1234", "9876?00000").forEach { example ->
+                AssistChip(
+                    onClick = onAddRule,
+                    colors = ringBlockAssistChipColors(),
+                    label = { Text(example) }
+                )
+            }
+        }
+        Button(
+            onClick = onAddRule,
+            colors = ringBlockPrimaryButtonColors(),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Start blocking smarter", style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = "Create rules to block, silence, or allow calls by number pattern.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(
-                    onClick = {},
-                    colors = ringBlockAssistChipColors(),
-                    label = { Text("98765*") }
-                )
-                AssistChip(
-                    onClick = {},
-                    colors = ringBlockAssistChipColors(),
-                    label = { Text("*1234") }
-                )
-                AssistChip(
-                    onClick = {},
-                    colors = ringBlockAssistChipColors(),
-                    label = { Text("9876?00000") }
-                )
-            }
-            Button(
-                onClick = onAddRule,
-                colors = ringBlockPrimaryButtonColors(),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Add Rule")
-            }
+            Text("Add Rule")
         }
     }
 }
 
 @Composable
-private fun SectionHeader(
-    title: String
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary
-    )
-}
-
-@Composable
 private fun SummaryStat(
     label: String,
-    value: String
+    value: String,
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = Spacing.m, vertical = Spacing.s)
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -292,120 +265,75 @@ internal fun RuleCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
+    val name = rule.label.ifBlank { "Unnamed rule" }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = ringBlockSectionCardColors(),
+        onClick = onEdit
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = Spacing.l, top = Spacing.m, end = Spacing.s, bottom = Spacing.xs)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m)
             ) {
-                Text(
-                    text = "Name: ${rule.label.ifBlank { "Unnamed Rule" }}",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = buildString {
-                        append("Pattern: ")
-                        append(rule.pattern)
-                        if (rule.isRegex) {
-                            append(" (Regex)")
-                        }
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                ActionBadge(action = rule.action)
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            if (rule.isEnabled) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            }
-                        )
-                        .clickable { onToggle(!rule.isEnabled) }
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     Text(
-                        text = if (rule.isEnabled) "On" else "Off",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (rule.isEnabled) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                        text = name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = rule.pattern + if (rule.isRegex) "  ·  regex" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Switch(
+                    checked = rule.isEnabled,
+                    onCheckedChange = onToggle,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Rule $name enabled"
+                    }
+                )
             }
 
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
-                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                ActionBadge(action = rule.action)
+                SupportingText(
+                    text = when (rule.matchCount) {
+                        0 -> "No matches yet"
+                        1 -> "1 match"
+                        else -> "${rule.matchCount} matches"
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onEdit) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit Rule",
-                        modifier = Modifier.size(18.dp)
+                        contentDescription = "Edit rule $name"
                     )
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete Rule",
-                        modifier = Modifier.size(18.dp)
+                        contentDescription = "Delete rule $name"
                     )
                 }
             }
         }
     }
 }
-
-@Composable
-private fun ActionBadge(
-    action: String
-) {
-    val actionUi = actionUiFor(action)
-    Text(
-        text = actionUi.label,
-        style = MaterialTheme.typography.labelMedium,
-        color = actionUi.contentColor
-    )
-}
-
-@Composable
-private fun actionUiFor(action: String): HomeActionUiModel =
-    when (action) {
-        BlockAction.BLOCK -> HomeActionUiModel(
-            label = "Block",
-            contentColor = MaterialTheme.colorScheme.error
-        )
-
-        BlockAction.SILENCE -> HomeActionUiModel(
-            label = "Silence",
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        else -> HomeActionUiModel(
-            label = "Allow",
-            contentColor = MaterialTheme.colorScheme.primary
-        )
-    }

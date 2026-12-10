@@ -13,5 +13,5 @@ data class BlockRule(
     val isEnabled: Boolean = true,
     val matchCount: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis() // Added to satisfy test requirement
+    val updatedAt: Long = System.currentTimeMillis()
 )

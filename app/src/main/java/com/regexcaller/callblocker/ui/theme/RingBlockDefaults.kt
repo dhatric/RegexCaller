@@ -9,6 +9,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 
+/*
+ * Button hierarchy (use exactly one primary action per screen):
+ *  - Primary:   Button(colors = ringBlockPrimaryButtonColors())   dark orange-tinted fill, orange text
+ *  - Secondary: FilledTonalButton(...)                           neutral tonal surface
+ *  - Tertiary:  TextButton / OutlinedButton                      dialogs, low emphasis
+ */
+
 @Composable
 fun ringBlockPrimaryButtonColors() = ButtonDefaults.buttonColors(
     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -40,6 +47,7 @@ fun ringBlockFilterChipColors() = FilterChipDefaults.filterChipColors(
 @Composable
 fun ringBlockTopAppBarColors() = TopAppBarDefaults.topAppBarColors(
     containerColor = MaterialTheme.colorScheme.background,
+    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     titleContentColor = MaterialTheme.colorScheme.onSurface,
     navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
     actionIconContentColor = MaterialTheme.colorScheme.onSurface

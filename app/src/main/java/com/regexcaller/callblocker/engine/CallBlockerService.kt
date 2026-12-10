@@ -4,74 +4,121 @@ import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.util.Log
 import com.regexcaller.callblocker.data.db.AppDatabase
+import com.regexcaller.callblocker.data.db.BlockRule
 import com.regexcaller.callblocker.data.model.BlockAction
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 
+/**
+ * Screens incoming calls against the user's rules.
+ *
+ * onScreenCall runs on the main thread, so the lookup happens on a background dispatcher and
+ * the response is sent asynchronously (allowed by the CallScreeningService contract). Every
+ * path responds exactly once; on error or timeout the call is allowed through.
+ */
 class CallBlockerService : CallScreeningService() {
 
     companion object {
         private const val TAG = "CallBlockerService"
-        private const val SCREENING_TIMEOUT_MS = 4500L
+
+        /** Telecom gives screening apps ~5s; answer well before that. */
+        private const val SCREENING_TIMEOUT_MS = 3_000L
+
+        /** Real phone numbers are far shorter; bounds regex work on malformed handles. */
+        private const val MAX_NUMBER_LENGTH = 32
+
+        /**
+         * Process-wide scope so bookkeeping (match counts) that runs after we respond is not
+         * cancelled when Telecom unbinds and destroys the service.
+         */
+        private val scope = CoroutineScope(
+            SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e ->
+                Log.e(TAG, "Unhandled error while screening", e)
+            }
+        )
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
-        try {
-            val incomingNumber = callDetails.handle?.schemeSpecificPart?.trim().orEmpty()
-            if (incomingNumber.isBlank()) {
-                respondToCall(callDetails, buildResponse(block = false, silence = false))
-                return
-            }
-
-            val response = runBlocking(Dispatchers.IO) {
-                withTimeoutOrNull(SCREENING_TIMEOUT_MS) {
-                    val dao = AppDatabase.getInstance(applicationContext).blockRuleDao()
-                    val enabledRules = dao.getEnabledRules()
-                    val matchingRule = PatternMatcher.findMatchingRule(incomingNumber, enabledRules)
-                    val action = matchingRule?.action?.trim()?.uppercase()
-
-                    when (action) {
-                        BlockAction.BLOCK -> {
-                            dao.incrementMatchCount(matchingRule.id)
-                            Log.d(TAG, "Blocking incoming call via ruleId=${matchingRule.id}")
-                            buildResponse(block = true, silence = true)
-                        }
-                        BlockAction.SILENCE -> {
-                            dao.incrementMatchCount(matchingRule.id)
-                            Log.d(TAG, "Silencing incoming call via ruleId=${matchingRule.id}")
-                            buildResponse(block = false, silence = true)
-                        }
-                        BlockAction.ALLOW -> {
-                            Log.d(TAG, "Allowing incoming call via allowlist ruleId=${matchingRule.id}")
-                            buildResponse(block = false, silence = false)
-                        }
-                        else -> {
-                            Log.d(TAG, "No matching rule for incoming number")
-                            buildResponse(block = false, silence = false)
-                        }
-                    }
-                } ?: run {
-                    Log.w(TAG, "Call screening timed out; allowing call")
-                    buildResponse(block = false, silence = false)
+        val responded = AtomicBoolean(false)
+        fun respondOnce(decision: Decision) {
+            if (responded.compareAndSet(false, true)) {
+                try {
+                    respondToCall(callDetails, decision.toResponse())
+                } catch (e: Exception) {
+                    Log.e(TAG, "respondToCall failed", e)
                 }
             }
+        }
 
-            respondToCall(callDetails, response)
-        } catch (e: Exception) {
-            Log.e(TAG, "Fatal error in onScreenCall", e)
-            respondToCall(callDetails, buildResponse(block = false, silence = false))
+        // Only screen incoming calls; outgoing calls (API 29+) are always allowed.
+        if (callDetails.callDirection != Call.Details.DIRECTION_INCOMING) {
+            respondOnce(Decision.ALLOW)
+            return
+        }
+
+        val incomingNumber = callDetails.handle?.schemeSpecificPart?.trim().orEmpty()
+            .take(MAX_NUMBER_LENGTH)
+        if (incomingNumber.isBlank()) {
+            respondOnce(Decision.ALLOW)
+            return
+        }
+
+        scope.launch {
+            try {
+                // Run the lookup in its own job and only *await* it under the timeout: matching
+                // is CPU-bound and not cancellable, but awaiting is, so we always answer in time.
+                val lookup = async {
+                    val rules = withContext(Dispatchers.IO) {
+                        AppDatabase.getInstance(applicationContext)
+                            .blockRuleDao()
+                            .getEnabledRules()
+                    }
+                    PatternMatcher.findMatchingRule(incomingNumber, rules)
+                }
+                val matchingRule = withTimeoutOrNull(SCREENING_TIMEOUT_MS) { lookup.await() }
+                if (matchingRule == null) lookup.cancel()
+                val decision = decisionFor(matchingRule)
+                respondOnce(decision)
+
+                if (matchingRule != null && decision != Decision.ALLOW) {
+                    withContext(Dispatchers.IO) {
+                        AppDatabase.getInstance(applicationContext)
+                            .blockRuleDao()
+                            .incrementMatchCount(matchingRule.id)
+                    }
+                }
+                Log.d(TAG, "Screened call: decision=$decision ruleId=${matchingRule?.id}")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error while screening call; allowing", e)
+                respondOnce(Decision.ALLOW)
+            }
         }
     }
 
-    private fun buildResponse(block: Boolean, silence: Boolean): CallResponse {
+    private fun decisionFor(rule: BlockRule?): Decision =
+        when (rule?.action?.trim()?.uppercase()) {
+            BlockAction.BLOCK -> Decision.BLOCK
+            BlockAction.SILENCE -> Decision.SILENCE
+            else -> Decision.ALLOW
+        }
+
+    private enum class Decision { ALLOW, SILENCE, BLOCK }
+
+    private fun Decision.toResponse(): CallResponse {
+        val block = this == Decision.BLOCK
         return CallResponse.Builder()
             .setDisallowCall(block)
             .setRejectCall(block)
-            .setSilenceCall(silence)
-            .setSkipCallLog(false)          // Always log — user can review
-            .setSkipNotification(block)     // Hide notification only for blocked
+            .setSilenceCall(this == Decision.SILENCE)
+            .setSkipCallLog(false)          // Always log so the user can review
+            .setSkipNotification(block)     // Hide the missed-call notification only for blocks
             .build()
     }
-
 }
