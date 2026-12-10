@@ -65,7 +65,6 @@ fun HomeScreen(
     val rules by viewModel.allRules.collectAsStateWithLifecycle()
     val enabledCount = rules.count { it.isEnabled }
     val blockedCalls = rules.filter { it.action == BlockAction.BLOCK }.sumOf { it.matchCount }
-    val silencedCalls = rules.filter { it.action == BlockAction.SILENCE }.sumOf { it.matchCount }
     var pendingDeleteRule by remember { mutableStateOf<BlockRule?>(null) }
 
     pendingDeleteRule?.let { rule ->
@@ -120,8 +119,7 @@ fun HomeScreen(
                 HomeSummaryCard(
                     totalRules = rules.size,
                     enabledRules = enabledCount,
-                    blockedCalls = blockedCalls,
-                    silencedCalls = silencedCalls
+                    blockedCalls = blockedCalls
                 )
             }
 
@@ -177,8 +175,7 @@ internal fun DeleteRuleDialog(
 internal fun HomeSummaryCard(
     totalRules: Int,
     enabledRules: Int,
-    blockedCalls: Int,
-    silencedCalls: Int = 0
+    blockedCalls: Int
 ) {
     SectionCard(
         title = if (enabledRules > 0) "Protection active" else "No active rules",
@@ -199,11 +196,7 @@ internal fun HomeSummaryCard(
             )
             SummaryStat(
                 value = blockedCalls.toString(),
-                label = if (silencedCalls > 0) {
-                    "Blocked to date · $silencedCalls silenced"
-                } else {
-                    "Calls blocked to date"
-                },
+                label = "Blocked calls",
                 modifier = Modifier.weight(1f)
             )
         }

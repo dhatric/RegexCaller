@@ -37,7 +37,7 @@ class HomeScreenTest {
         composeTestRule.onNodeWithText("Protection active").assertIsDisplayed()
         composeTestRule.onNodeWithText("3 of 5").assertIsDisplayed()
         composeTestRule.onNodeWithText("12").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Calls blocked to date").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Blocked calls").assertIsDisplayed()
     }
 
     @Test
