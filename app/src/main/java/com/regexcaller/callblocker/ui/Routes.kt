@@ -12,3 +12,13 @@ object Routes {
 
     fun editRule(id: Long) = "edit_rule/$id"
 }
+
+/**
+ * Pops the back stack only if the current screen is fully shown. Ignores repeat taps while a
+ * transition is running, which would otherwise pop two screens or leave a blank frame.
+ */
+fun androidx.navigation.NavController.navigateBack() {
+    if (currentBackStackEntry?.lifecycle?.currentState == androidx.lifecycle.Lifecycle.State.RESUMED) {
+        popBackStack()
+    }
+}

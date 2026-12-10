@@ -30,6 +30,7 @@ import androidx.navigation.NavController
 import com.regexcaller.callblocker.data.db.BlockRule
 import com.regexcaller.callblocker.engine.NumberNormalizer
 import com.regexcaller.callblocker.engine.PatternMatcher
+import com.regexcaller.callblocker.ui.navigateBack
 import com.regexcaller.callblocker.ui.components.RingBlockTopBar
 import com.regexcaller.callblocker.ui.components.SectionCard
 import com.regexcaller.callblocker.ui.components.SectionHeader
@@ -52,7 +53,7 @@ fun TestScreen(
 
     Scaffold(
         topBar = {
-            RingBlockTopBar(title = "Rule Matcher", onBack = { navController.popBackStack() })
+            RingBlockTopBar(title = "Rule Matcher", onBack = { navController.navigateBack() })
         }
     ) { paddingValues ->
         Column(

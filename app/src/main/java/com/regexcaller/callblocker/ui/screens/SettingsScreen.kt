@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.regexcaller.callblocker.R
 import com.regexcaller.callblocker.data.transfer.RuleImportStats
+import com.regexcaller.callblocker.ui.navigateBack
 import com.regexcaller.callblocker.ui.Routes
 import com.regexcaller.callblocker.ui.components.RingBlockTopBar
 import com.regexcaller.callblocker.ui.components.SectionCard
@@ -81,7 +82,7 @@ fun SettingsScreen(
     SettingsScreenContent(
         isBusy = uiState.isBusy,
         snackbarHostState = snackbarHostState,
-        onBack = { navController.popBackStack() },
+        onBack = { navController.navigateBack() },
         onExportClick = {
             exportLauncher.launch("ringblock-rules-${LocalDate.now()}.json")
         },

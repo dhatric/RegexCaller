@@ -48,6 +48,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavController
 import com.regexcaller.callblocker.R
+import com.regexcaller.callblocker.ui.navigateBack
 import com.regexcaller.callblocker.ui.Routes
 import com.regexcaller.callblocker.ui.components.RingBlockTopBar
 import com.regexcaller.callblocker.ui.components.SectionCard
@@ -96,7 +97,7 @@ fun OnboardingScreen(navController: NavController) {
 
     val finish: () -> Unit = {
         if (openedFromSettings) {
-            navController.popBackStack()
+            navController.navigateBack()
         } else {
             navController.navigate(Routes.HOME) {
                 popUpTo(Routes.ONBOARDING) { inclusive = true }
@@ -109,7 +110,7 @@ fun OnboardingScreen(navController: NavController) {
             if (openedFromSettings) {
                 RingBlockTopBar(
                     title = "Permissions",
-                    onBack = { navController.popBackStack(); Unit }
+                    onBack = { navController.navigateBack() }
                 )
             }
         }

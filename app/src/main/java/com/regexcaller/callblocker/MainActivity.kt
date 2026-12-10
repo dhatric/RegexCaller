@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,6 +33,8 @@ import com.regexcaller.callblocker.ui.screens.TestScreen
 import com.regexcaller.callblocker.ui.theme.CallBlockerTheme
 import com.regexcaller.callblocker.util.hasCallScreeningRole
 
+private const val NAV_ANIM_MS = 250
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -51,7 +58,17 @@ class MainActivity : ComponentActivity() {
                     startDestination = startDestination,
                     modifier = Modifier
                         .fillMaxHeight()
-                        .widthIn(max = 840.dp)
+                        .widthIn(max = 840.dp),
+                    // Navigation's default is a slow 700 ms cross-fade, which looks like the old
+                    // screen lingering. Use a quick Material shared-axis style slide instead.
+                    enterTransition = {
+                        slideInHorizontally(tween(NAV_ANIM_MS)) { it / 6 } + fadeIn(tween(NAV_ANIM_MS))
+                    },
+                    exitTransition = { fadeOut(tween(NAV_ANIM_MS / 2)) },
+                    popEnterTransition = { fadeIn(tween(NAV_ANIM_MS)) },
+                    popExitTransition = {
+                        slideOutHorizontally(tween(NAV_ANIM_MS)) { it / 6 } + fadeOut(tween(NAV_ANIM_MS / 2))
+                    }
                 ) {
                     composable(Routes.HOME) {
                         HomeScreen(navController)

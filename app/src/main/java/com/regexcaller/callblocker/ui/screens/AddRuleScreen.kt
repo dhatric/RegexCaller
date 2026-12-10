@@ -45,6 +45,7 @@ import androidx.navigation.NavController
 import com.regexcaller.callblocker.data.db.BlockRule
 import com.regexcaller.callblocker.data.model.BlockAction
 import com.regexcaller.callblocker.engine.PatternMatcher
+import com.regexcaller.callblocker.ui.navigateBack
 import com.regexcaller.callblocker.ui.components.RingBlockTopBar
 import com.regexcaller.callblocker.ui.components.SectionCard
 import com.regexcaller.callblocker.ui.components.Spacing
@@ -142,7 +143,7 @@ fun AddRuleScreen(
             onConfirm = {
                 viewModel.delete(ruleToDelete)
                 showDeleteConfirmation = false
-                navController.popBackStack()
+                navController.navigateBack()
             },
             onDismiss = { showDeleteConfirmation = false }
         )
@@ -152,7 +153,7 @@ fun AddRuleScreen(
         topBar = {
             RingBlockTopBar(
                 title = if (isEditing) "Edit Rule" else "Add Rule",
-                onBack = { navController.popBackStack() },
+                onBack = { navController.navigateBack() },
                 actions = {
                     if (isEditing && existingRule != null) {
                         IconButton(onClick = { showDeleteConfirmation = true }) {
@@ -191,7 +192,7 @@ fun AddRuleScreen(
                             } else {
                                 viewModel.insert(newRule)
                             }
-                            navController.popBackStack()
+                            navController.navigateBack()
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = pattern.isNotBlank() && patternError == null,
