@@ -96,8 +96,8 @@ fun HomeScreen(
                     onClick = { navController.navigate(Routes.ADD_RULE) },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text("Add rule") },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }

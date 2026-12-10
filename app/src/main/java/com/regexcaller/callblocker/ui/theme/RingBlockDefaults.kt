@@ -11,15 +11,15 @@ import androidx.compose.runtime.Composable
 
 /*
  * Button hierarchy (use exactly one primary action per screen):
- *  - Primary:   Button(colors = ringBlockPrimaryButtonColors())   filled brand orange
+ *  - Primary:   Button(colors = ringBlockPrimaryButtonColors())   dark orange-tinted fill, orange text
  *  - Secondary: FilledTonalButton(...)                           neutral tonal surface
  *  - Tertiary:  TextButton / OutlinedButton                      dialogs, low emphasis
  */
 
 @Composable
 fun ringBlockPrimaryButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.primary,
-    contentColor = MaterialTheme.colorScheme.onPrimary
+    containerColor = MaterialTheme.colorScheme.primaryContainer,
+    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
 )
 
 @Composable
