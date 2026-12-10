@@ -1,12 +1,9 @@
 *.iml
 .gradle
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+# IDE: share only the code style, keep per-user Android Studio state out of git
+/.idea/*
+!/.idea/codeStyles/
 .DS_Store
 /build
 /captures

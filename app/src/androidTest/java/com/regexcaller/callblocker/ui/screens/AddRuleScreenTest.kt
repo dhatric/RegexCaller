@@ -53,11 +53,8 @@ class AddRuleScreenTest {
     fun previewSectionShowsPreviewText() {
         composeTestRule.setContent {
             PreviewSection(
-                pattern = "98765*",
                 patternError = null,
                 previewText = "Blocks calls from numbers starting with \"98765\".",
-                isRegex = false,
-                actionDescription = "Reject matching calls before they ring."
             )
         }
 
@@ -68,11 +65,8 @@ class AddRuleScreenTest {
     fun previewSectionShowsValidationError() {
         composeTestRule.setContent {
             PreviewSection(
-                pattern = "[abc",
                 patternError = "Invalid pattern",
                 previewText = null,
-                isRegex = true,
-                actionDescription = "Reject matching calls before they ring."
             )
         }
 

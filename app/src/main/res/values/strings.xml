@@ -1,17 +1,5 @@
 <resources>
     <string name="app_name">RingBlock</string>
-    <string name="app_short_description">Block spam calls using custom number patterns and smart filtering rules.</string>
     <string name="privacy_policy_url">https://dhatric.github.io/RegexCaller/privacy-policy/</string>
     <string name="open_privacy_policy">Open Privacy Policy</string>
-    <string name="no_rules_title">No rules yet</string>
-    <string name="no_rules_subtitle">Tap + to add a pattern like 98765* to block all matching numbers</string>
-    <string name="add_rule">Add Rule</string>
-    <string name="edit_rule">Edit Rule</string>
-    <string name="save_changes">Save Changes</string>
-    <string name="test_number">Test a Number</string>
-    <string name="enable_call_blocking">Enable Call Blocking</string>
-    <string name="grant_permission">Grant Call Screening Permission</string>
-    <string name="screening_active">Call screening is active. Your phone app is unchanged.</string>
-    <string name="screening_not_granted">Call screening permission not granted yet.</string>
-    <string name="samsung_note">This app works as a silent background filter. Your Phone app will NOT be replaced.</string>
 </resources>

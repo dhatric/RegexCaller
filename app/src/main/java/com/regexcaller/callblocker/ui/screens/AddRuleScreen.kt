@@ -287,11 +287,8 @@ fun AddRuleScreen(
             if (pattern.isNotBlank() && patternError == null) {
                 SectionCard(title = "Preview") {
                     PreviewSection(
-                        pattern = pattern,
                         patternError = patternError,
-                        previewText = previewText,
-                        isRegex = isRegex,
-                        actionDescription = selectedAction.description
+                        previewText = previewText
                     )
                 }
             }
@@ -349,11 +346,8 @@ internal fun ActionSection(
 
 @Composable
 internal fun PreviewSection(
-    pattern: String,
     patternError: String?,
-    previewText: String?,
-    isRegex: Boolean,
-    actionDescription: String
+    previewText: String?
 ) {
     when {
         patternError != null -> {
