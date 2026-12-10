@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -89,6 +91,9 @@ private val actionUiModels = listOf(
     )
 )
 
+private fun actionUiModelFor(action: String): ActionUiModel =
+    actionUiModels.firstOrNull { it.action == action } ?: actionUiModels.first()
+
 private val simpleExamples = listOf("98765*", "*1234", "9876?00000", "9876543210")
 private const val regexExample = "^\\+91.*00$"
 
@@ -109,7 +114,7 @@ fun AddRuleScreen(
 
     val isEditing = editRuleId != null
     val isRegex = mode == RuleMode.REGEX
-    val selectedAction = actionUiModels.first { it.action == action }
+    val selectedAction = actionUiModelFor(action)
     val previewText = remember(pattern, mode, action) {
         buildPreviewText(
             pattern = pattern,
@@ -126,7 +131,8 @@ fun AddRuleScreen(
                 label = rule.label
                 pattern = rule.pattern
                 mode = if (rule.isRegex) RuleMode.REGEX else RuleMode.SIMPLE
-                action = rule.action
+                action = rule.action.trim().uppercase()
+                    .takeIf { BlockAction.isValid(it) } ?: BlockAction.BLOCK
             }
         }
     }
@@ -196,16 +202,17 @@ fun AddRuleScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                         .padding(16.dp)
                 ) {
                     Button(
                         onClick = {
-                            val finalLabel = if (label.isBlank()) pattern else label
+                            val trimmedPattern = pattern.trim()
+                            val finalLabel = label.trim().ifBlank { trimmedPattern }
                             val newRule = BlockRule(
                                 id = existingRule?.id ?: 0L,
                                 label = finalLabel,
-                                pattern = pattern,
+                                pattern = trimmedPattern,
                                 isRegex = isRegex,
                                 action = action,
                                 isEnabled = existingRule?.isEnabled ?: true,
@@ -420,7 +427,7 @@ internal fun ActionSection(
         }
     }
     Text(
-        text = actionUiModels.first { it.action == selectedAction }.description,
+        text = actionUiModelFor(selectedAction).description,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

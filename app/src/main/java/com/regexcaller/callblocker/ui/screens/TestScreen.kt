@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.regexcaller.callblocker.data.model.BlockAction
@@ -26,7 +27,7 @@ fun TestScreen(
     viewModel: BlockRuleViewModel = viewModel()
 ) {
     var rawNumber by remember { mutableStateOf("") }
-    val rules by viewModel.allRules.collectAsState(initial = emptyList())
+    val rules by viewModel.allRules.collectAsStateWithLifecycle()
 
     val matchResult = remember(rawNumber, rules) {
         if (rawNumber.isBlank()) null

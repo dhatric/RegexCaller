@@ -10,13 +10,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
@@ -38,7 +35,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,10 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.regexcaller.callblocker.R
 import com.regexcaller.callblocker.data.transfer.RuleImportStats
+import com.regexcaller.callblocker.ui.Routes
 import com.regexcaller.callblocker.ui.theme.ringBlockPrimaryButtonColors
 import com.regexcaller.callblocker.ui.theme.ringBlockSectionCardColors
 import com.regexcaller.callblocker.ui.theme.ringBlockTopAppBarColors
@@ -66,7 +64,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val privacyPolicyUrl = stringResource(R.string.privacy_policy_url)
-    val uiState by viewModel.transferUiState.collectAsState()
+    val uiState by viewModel.transferUiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -103,16 +101,16 @@ fun SettingsScreen(
         snackbarHostState = snackbarHostState,
         onBack = { navController.popBackStack() },
         onExportClick = {
-            exportLauncher.launch("regexcaller-rules-${LocalDate.now()}.json")
+            exportLauncher.launch("ringblock-rules-${LocalDate.now()}.json")
         },
         onImportClick = {
             importLauncher.launch(arrayOf("application/json"))
         },
         onOpenPermissionsClick = {
-            navController.navigate("onboarding")
+            navController.navigate(Routes.ONBOARDING)
         },
         onOpenRuleTesterClick = {
-            navController.navigate("test")
+            navController.navigate(Routes.TEST)
         },
         onOpenPrivacyPolicyClick = {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(privacyPolicyUrl)).apply {
@@ -154,7 +152,6 @@ fun SettingsScreenContent(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

@@ -1,45 +1,117 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+android {
+    namespace = "com.regexcaller.callblocker"
+    compileSdk = 37
+
+    // Release signing comes only from Gradle properties or environment variables.
+    // Never commit a keystore or its passwords.
+    val releaseStoreFile = providers.gradleProperty("RELEASE_STORE_FILE")
+        .orElse(providers.environmentVariable("RELEASE_STORE_FILE")).orNull
+    val releaseStorePassword = providers.gradleProperty("RELEASE_STORE_PASSWORD")
+        .orElse(providers.environmentVariable("RELEASE_STORE_PASSWORD")).orNull
+    val releaseKeyAlias = providers.gradleProperty("RELEASE_KEY_ALIAS")
+        .orElse(providers.environmentVariable("RELEASE_KEY_ALIAS")).orNull
+    val releaseKeyPassword = providers.gradleProperty("RELEASE_KEY_PASSWORD")
+        .orElse(providers.environmentVariable("RELEASE_KEY_PASSWORD")).orNull
+    val hasReleaseSigning = listOf(
+        releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword
+    ).all { !it.isNullOrBlank() }
+
+    defaultConfig {
+        applicationId = "com.regexcaller.callblocker"
+        minSdk = 29
+        // Google Play requires new apps and updates to target API 36+ (since Aug 31, 2026).
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
+        disable += "AutoboxingStateCreation"
+        // Version bumps are handled deliberately on this branch, not by lint.
+        disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+    }
+}
+
+kotlin {
+    jvmToolchain(17)
 }
 
 dependencies {
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-
-    // Optional debug dependencies for Compose
+    implementation(libs.androidx.material.icons.core)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 
-    // Navigation
     implementation(libs.navigation.compose)
 
-    // Room
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
-    // DataStore
-    implementation(libs.datastore.preferences)
-
-    // Coroutines
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.json)
 
-    // Testing
+    // org.json ships with Android; the JVM unit tests need a real implementation.
+    testImplementation(libs.json)
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -51,74 +123,3 @@ dependencies {
     androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
 }
-
-android {
-    namespace = "com.regexcaller.callblocker"
-    compileSdk = 35
-
-    val releaseStoreFile = project.findProperty("RELEASE_STORE_FILE") as String?
-        ?: System.getenv("RELEASE_STORE_FILE")
-    val releaseStorePassword = project.findProperty("RELEASE_STORE_PASSWORD") as String?
-        ?: System.getenv("RELEASE_STORE_PASSWORD")
-    val releaseKeyAlias = project.findProperty("RELEASE_KEY_ALIAS") as String?
-        ?: System.getenv("RELEASE_KEY_ALIAS")
-    val releaseKeyPassword = project.findProperty("RELEASE_KEY_PASSWORD") as String?
-        ?: System.getenv("RELEASE_KEY_PASSWORD")
-    val hasReleaseSigning =
-        !releaseStoreFile.isNullOrBlank() &&
-            !releaseStorePassword.isNullOrBlank() &&
-            !releaseKeyAlias.isNullOrBlank() &&
-            !releaseKeyPassword.isNullOrBlank()
-
-    defaultConfig {
-        applicationId = "com.regexcaller.callblocker"
-        minSdk = 29
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    signingConfigs {
-        if (hasReleaseSigning) {
-            create("release") {
-                storeFile = file(releaseStoreFile)
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
-            }
-        }
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            }
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-    buildFeatures {
-        compose = true
-    }
-    composeOptions {
-        // compiler extension version removed to fix lint crash
-    }
-    lint {
-        disable.add("AutoboxingStateCreation")
-    }
-}
-
-// removing the duplicate block

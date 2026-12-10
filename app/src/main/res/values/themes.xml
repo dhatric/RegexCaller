@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.RegexCaller" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <!-- Platform theme: the UI is 100% Compose, so AppCompat is not needed. System bar colours
+         are handled by enableEdgeToEdge() in MainActivity. -->
+    <style name="Theme.RegexCaller" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ringblock_background</item>
-        <item name="android:statusBarColor">@color/ringblock_background</item>
-        <item name="android:navigationBarColor">@color/ringblock_background</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:forceDarkAllowed">false</item>
         <item name="android:colorBackground">@color/ringblock_background</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

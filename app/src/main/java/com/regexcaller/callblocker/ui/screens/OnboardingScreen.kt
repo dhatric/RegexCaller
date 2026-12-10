@@ -1,8 +1,7 @@
 package com.regexcaller.callblocker.ui.screens
 
-import android.app.Activity
+import android.app.role.RoleManager
 import android.Manifest
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,9 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 import androidx.navigation.NavController
+import com.regexcaller.callblocker.ui.Routes
 import com.regexcaller.callblocker.ui.theme.ringBlockPrimaryButtonColors
 import com.regexcaller.callblocker.ui.theme.ringBlockSectionCardColors
 import com.regexcaller.callblocker.ui.theme.ringBlockTopAppBarColors
@@ -30,16 +32,9 @@ import com.regexcaller.callblocker.util.hasCallScreeningRole
 @Composable
 fun OnboardingScreen(navController: NavController) {
     val context = LocalContext.current
-    val activity = context as? Activity
     val canNavigateBack = navController.previousBackStackEntry != null
 
-    var roleGranted by remember {
-        mutableStateOf(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                hasCallScreeningRole(context)
-            else false
-        )
-    }
+    var roleGranted by remember { mutableStateOf(hasCallScreeningRole(context)) }
 
     var contactsGranted by remember {
         mutableStateOf(
@@ -53,9 +48,17 @@ fun OnboardingScreen(navController: NavController) {
     val roleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            roleGranted = hasCallScreeningRole(context)
-        }
+        roleGranted = hasCallScreeningRole(context)
+    }
+
+    // The user can also grant or revoke the role and permission from system Settings.
+    LifecycleResumeEffect(Unit) {
+        roleGranted = hasCallScreeningRole(context)
+        contactsGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+        onPauseOrDispose { }
     }
 
     val contactsPermissionLauncher = rememberLauncherForActivityResult(
@@ -106,7 +109,7 @@ fun OnboardingScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Warning,
+                        imageVector = if (roleGranted) Icons.Default.CheckCircle else Icons.Default.Warning,
                         contentDescription = null,
                         tint = if (roleGranted) {
                             MaterialTheme.colorScheme.onPrimaryContainer
@@ -146,14 +149,11 @@ fun OnboardingScreen(navController: NavController) {
 
                 Button(
                     onClick = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && activity != null) {
-                            val roleManager = activity.getSystemService(
-                                android.app.role.RoleManager::class.java
+                        val roleManager = context.getSystemService(RoleManager::class.java)
+                        if (roleManager?.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) == true) {
+                            roleLauncher.launch(
+                                roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
                             )
-                            val intent = roleManager.createRequestRoleIntent(
-                                android.app.role.RoleManager.ROLE_CALL_SCREENING
-                            )
-                            roleLauncher.launch(intent)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -218,13 +218,19 @@ fun OnboardingScreen(navController: NavController) {
                 }
 
                 Button(
-                    onClick = { navController.navigate("home") {
-                        popUpTo("onboarding") { inclusive = true }
-                    }},
+                    onClick = {
+                        if (canNavigateBack) {
+                            navController.popBackStack()
+                        } else {
+                            navController.navigate(Routes.HOME) {
+                                popUpTo(Routes.ONBOARDING) { inclusive = true }
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ringBlockPrimaryButtonColors()
                 ) {
-                    Text("Start Adding Rules")
+                    Text(if (canNavigateBack) "Done" else "Start Adding Rules")
                 }
             }
         }

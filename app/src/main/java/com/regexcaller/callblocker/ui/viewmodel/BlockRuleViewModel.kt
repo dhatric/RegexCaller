@@ -9,8 +9,10 @@ import com.regexcaller.callblocker.data.repository.BlockRuleRepository
 import com.regexcaller.callblocker.data.transfer.RuleImportStats
 import com.regexcaller.callblocker.data.transfer.RuleTransferManager
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -28,7 +30,11 @@ class BlockRuleViewModel(app: Application) : AndroidViewModel(app) {
     private val _transferUiState = MutableStateFlow(RuleTransferUiState())
     val transferUiState: StateFlow<RuleTransferUiState> = _transferUiState.asStateFlow()
 
-    val allRules = repository.allRules
+    val allRules: StateFlow<List<BlockRule>> = repository.allRules.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
 
     fun insert(rule: BlockRule) = viewModelScope.launch {
         repository.insert(rule)

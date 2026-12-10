@@ -9,6 +9,10 @@ RingBlock blocks or silences incoming calls whose numbers match user-defined
 patterns (prefix, wildcard, regex). It runs as a `CallScreeningService` that holds
 `ROLE_CALL_SCREENING`. Package: `com.regexcaller.callblocker`. Single `app` module.
 
+Toolchain (Dec 2026): AGP 9 with built-in Kotlin (no `kotlin-android` plugin), Gradle 9.6,
+Kotlin 2.4 + KSP2, Room Gradle plugin for schemas, compileSdk 37 / targetSdk 36 / minSdk 29.
+No AppCompat: the Activity is a `ComponentActivity` on a platform theme.
+
 ## Map of the code
 
 | Area | Path (under `app/src/main/java/com/regexcaller/callblocker/`) |
@@ -17,7 +21,7 @@ patterns (prefix, wildcard, regex). It runs as a `CallScreeningService` that hol
 | Matching logic (pure Kotlin, hot path) | `engine/PatternMatcher.kt`, `engine/NumberNormalizer.kt` |
 | Persistence | `data/db/` (Room: `BlockRule`, `BlockRuleDao`, `AppDatabase`), `data/repository/` |
 | JSON import/export | `data/transfer/RuleTransferManager.kt` |
-| UI | `ui/screens/*Screen.kt`, `ui/viewmodel/BlockRuleViewModel.kt`, `MainActivity.kt` (Navigation Compose host) |
+| UI | `ui/screens/*Screen.kt`, `ui/viewmodel/BlockRuleViewModel.kt`, `MainActivity.kt` (Navigation Compose host, routes in `ui/Routes.kt`) |
 | Design system | `ui/theme/Color.kt`, `Theme.kt`, `RingBlockDefaults.kt` |
 | Unit tests | `app/src/test/...` (JUnit4 + Truth + coroutines-test) |
 
@@ -68,7 +72,8 @@ patterns (prefix, wildcard, regex). It runs as a `CallScreeningService` that hol
 
 ## Verify before you push
 
-- `./gradlew :app:testDebugUnitTest` and `./gradlew :app:lintDebug`; `:app:assembleRelease`
-  is what CI runs. The cloud container has no Android SDK, so if you can't run Gradle,
-  say so instead of claiming it passes.
+- `./gradlew :app:testDebugUnitTest :app:lintDebug :app:bundleRelease`. CI
+  (`.github/workflows/android-ci.yml`) runs the same on pushes to `main` and `upgrade`.
+  The cloud container can't reach dl.google.com (no SDK, no Google Maven), so verify through
+  CI there and never claim a build passed without seeing it.
 - Add or update unit tests for any change to `engine/` or `data/transfer/`.
