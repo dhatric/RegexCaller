@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import android.content.Context
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(entities = [BlockRule::class], version = 1, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
@@ -18,7 +19,14 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "callblocker.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addCallback(object : Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            SampleRules.insertInto(db)
+                        }
+                    })
+                    .build()
+                    .also { INSTANCE = it }
             }
     }
 }

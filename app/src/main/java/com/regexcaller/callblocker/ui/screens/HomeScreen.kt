@@ -44,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.regexcaller.callblocker.R
 import com.regexcaller.callblocker.data.db.BlockRule
+import com.regexcaller.callblocker.data.model.BlockAction
 import com.regexcaller.callblocker.ui.Routes
 import com.regexcaller.callblocker.ui.components.ActionBadge
 import com.regexcaller.callblocker.ui.components.RingBlockTopBar
@@ -63,7 +64,8 @@ fun HomeScreen(
 ) {
     val rules by viewModel.allRules.collectAsStateWithLifecycle()
     val enabledCount = rules.count { it.isEnabled }
-    val totalBlockedCalls = rules.sumOf { it.matchCount }
+    val blockedCalls = rules.filter { it.action == BlockAction.BLOCK }.sumOf { it.matchCount }
+    val silencedCalls = rules.filter { it.action == BlockAction.SILENCE }.sumOf { it.matchCount }
     var pendingDeleteRule by remember { mutableStateOf<BlockRule?>(null) }
 
     pendingDeleteRule?.let { rule ->
@@ -118,7 +120,8 @@ fun HomeScreen(
                 HomeSummaryCard(
                     totalRules = rules.size,
                     enabledRules = enabledCount,
-                    totalBlockedCalls = totalBlockedCalls
+                    blockedCalls = blockedCalls,
+                    silencedCalls = silencedCalls
                 )
             }
 
@@ -174,23 +177,35 @@ internal fun DeleteRuleDialog(
 internal fun HomeSummaryCard(
     totalRules: Int,
     enabledRules: Int,
-    totalBlockedCalls: Int
+    blockedCalls: Int,
+    silencedCalls: Int = 0
 ) {
     SectionCard(
         title = if (enabledRules > 0) "Protection active" else "No active rules",
         supportingText = if (enabledRules > 0) {
             "Matching calls are handled automatically."
         } else {
-            "Add or enable a rule to start screening calls."
+            "Turn on a rule to start screening calls."
         }
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s)
         ) {
-            SummaryStat(label = "Rules", value = totalRules.toString(), modifier = Modifier.weight(1f))
-            SummaryStat(label = "Enabled", value = enabledRules.toString(), modifier = Modifier.weight(1f))
-            SummaryStat(label = "Handled", value = totalBlockedCalls.toString(), modifier = Modifier.weight(1f))
+            SummaryStat(
+                value = "$enabledRules of $totalRules",
+                label = "Rules on",
+                modifier = Modifier.weight(1f)
+            )
+            SummaryStat(
+                value = blockedCalls.toString(),
+                label = if (silencedCalls > 0) {
+                    "Blocked to date · $silencedCalls silenced"
+                } else {
+                    "Calls blocked to date"
+                },
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

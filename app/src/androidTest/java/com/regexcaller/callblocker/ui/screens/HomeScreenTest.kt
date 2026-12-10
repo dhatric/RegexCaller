@@ -30,14 +30,14 @@ class HomeScreenTest {
             HomeSummaryCard(
                 totalRules = 5,
                 enabledRules = 3,
-                totalBlockedCalls = 12
+                blockedCalls = 12
             )
         }
 
         composeTestRule.onNodeWithText("Protection active").assertIsDisplayed()
-        composeTestRule.onNodeWithText("5").assertIsDisplayed()
-        composeTestRule.onNodeWithText("3").assertIsDisplayed()
+        composeTestRule.onNodeWithText("3 of 5").assertIsDisplayed()
         composeTestRule.onNodeWithText("12").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Calls blocked to date").assertIsDisplayed()
     }
 
     @Test

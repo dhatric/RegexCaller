@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.regexcaller.callblocker.ui.theme.ringBlockSectionCardColors
 import com.regexcaller.callblocker.ui.theme.ringBlockTopAppBarColors
@@ -114,9 +115,14 @@ fun SectionCard(
 
 /** Secondary body text in onSurfaceVariant. */
 @Composable
-fun SupportingText(text: String, modifier: Modifier = Modifier) {
+fun SupportingText(
+    text: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null
+) {
     Text(
         text = text,
+        textAlign = textAlign,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
