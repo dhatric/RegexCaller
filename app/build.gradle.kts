@@ -80,6 +80,9 @@ android {
 
     lint {
         abortOnError = true
+        // Print findings into the CI log as well as the HTML/SARIF reports.
+        textReport = true
+        textOutput = file("stdout")
         checkReleaseBuilds = true
         disable += "AutoboxingStateCreation"
         // Version bumps are handled deliberately on this branch, not by lint.
